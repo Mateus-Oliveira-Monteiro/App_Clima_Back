@@ -1,13 +1,56 @@
-# Clima App
+# 🌦️ Clima App — Backend (Java)
 
-Esta é uma aplicação de previsão do tempo desenvolvida em Java (Backend) e React (Frontend). O sistema utiliza a API XML de previsões meteorológicas do INPE.
+Backend em **Java puro** de um app de previsão do tempo. Ele funciona como **BFF (Backend for Frontend)**: consome a API XML do **CPTEC/INPE**, converte as respostas em objetos Java com **XStream** e devolve **JSON** com CORS para o front-end em React.
 
-## Estrutura do Projeto
+![Java](https://img.shields.io/badge/Java-ED8B00?logo=openjdk&logoColor=white)
+![XStream](https://img.shields.io/badge/XStream-XML%E2%86%92Objeto-555)
+![REST](https://img.shields.io/badge/API-JSON%20%2B%20CORS-0A7)
 
-O projeto está dividido em duas partes principais:
+> 🔗 **Front-end:** [App_Clima_Front](https://github.com/Mateus-Oliveira-Monteiro/App_Clima_Front) (React + Vite)
 
-- **Clima**: Um backend em Java que atua como uma ponte (BFF - Backend for Frontend) entre a API do INPE e a nossa interface.
-- **frontend**: Uma aplicação web criada com a biblioteca React (via Vite) responsável por exibir visualmente as informações climáticas com design moderno.
+## Arquitetura
+
+```mermaid
+flowchart LR
+    R["App_Clima_Front<br/>React + Vite :5173"] -- "GET /api/cidades?query=<br/>GET /api/previsao?cidadeId=" --> S
+    subgraph Back["Clima (este repositório) :8080"]
+        S["ApiServer<br/>com.sun.net.httpserver"] --> W["WeatherForecastService<br/>HttpURLConnection"]
+        W --> X["XStreamParser<br/>XML → objetos"]
+        X --> J["JsonUtils<br/>objetos → JSON"]
+        J --> S
+    end
+    W -- "XML" --> I[("CPTEC/INPE<br/>servicos.cptec.inpe.br/XML")]
+```
+
+```mermaid
+sequenceDiagram
+    actor U as Usuário
+    participant F as Front (React)
+    participant B as ApiServer (Java)
+    participant I as API INPE (XML)
+    U->>F: digita "Machado"
+    F->>B: GET /api/cidades?query=Machado
+    B->>I: listaCidades?city=Machado
+    I-->>B: XML <cidades>
+    B-->>F: JSON [{id, nome, uf}] + CORS
+    U->>F: escolhe a cidade
+    F->>B: GET /api/previsao?cidadeId={id}
+    B->>I: cidade/7dias/{id}/previsao.xml
+    I-->>B: XML <previsao> x7
+    B-->>F: JSON (7 dias: tempo, máx, mín, IUV)
+```
+
+## Estrutura
+
+```
+Clima/
+├── lib/                       # XStream e dependências (.jar)
+└── src/
+    ├── model/                 # Cidade, ListaCidades, Previsao, PrevisaoCidade
+    │   ├── parse/             # XStreamParser (XML) e JsonUtils (JSON)
+    │   └── service/           # WeatherForecastService (cliente HTTP do INPE)
+    └── view/                  # ApiServer (HTTP :8080) e Main (versão console)
+```
 
 ---
 
@@ -54,9 +97,10 @@ O que nosso backend faz:
 
 ### 2. Frontend (React/Vite)
 
-1. Abra um novo terminal e navegue até a pasta `frontend`:
+1. Clone o repositório do front-end em outro terminal:
    ```bash
-   cd frontend
+   git clone https://github.com/Mateus-Oliveira-Monteiro/App_Clima_Front.git
+   cd App_Clima_Front
    ```
 2. Instale as dependências:
    ```bash
